@@ -49,16 +49,35 @@
       box-shadow: 0 12px 34px -18px rgba(4, 120, 87, 0.18);
     }
 
+    .skeleton {
+      position: relative;
+      overflow: hidden;
+      border-radius: 10px;
+      background: linear-gradient(
+        90deg,
+        rgba(16, 185, 129, 0.08) 0%,
+        rgba(209, 250, 229, 0.85) 45%,
+        rgba(16, 185, 129, 0.08) 100%
+      );
+      background-size: 220% 100%;
+      animation: shimmerSweep 1.35s ease-in-out infinite;
+    }
+
+    @keyframes shimmerSweep {
+      0% { background-position: 100% 0; }
+      100% { background-position: -100% 0; }
+    }
+
     .date-trigger {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 7px 12px;
-      border-radius: 11px;
+      padding: 8px 13px;
+      border-radius: 12px;
       background: #ffffff;
       border: 1px solid rgba(5, 150, 105, 0.25);
       color: var(--ink);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
       transition: all 0.15s ease;
     }
@@ -68,32 +87,25 @@
       background: #f0fdf4;
     }
 
-    .date-popover {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 8px);
-      width: 268px;
-      z-index: 50;
-      background: #ffffff;
-      border: 1px solid rgba(5, 150, 105, 0.2);
-      border-radius: 16px;
-      padding: 12px;
-      box-shadow: 0 20px 44px -14px rgba(4, 120, 87, 0.28);
-    }
-
     .preset-opt {
       width: 100%;
-      text-align: left;
-      padding: 7px 10px;
-      border-radius: 9px;
-      font-size: 12.5px;
+      text-align: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--muted);
+      background: #f0fdf4;
+      border: 1px solid rgba(5, 150, 105, 0.12);
       transition: all 0.15s ease;
     }
 
-    .preset-opt:hover { background: #f0fdf4; color: var(--accent-dark); }
-    .preset-opt.active { background: var(--accent-soft); color: var(--accent-dark); }
+    .preset-opt:hover { border-color: var(--accent); color: var(--accent-dark); }
+    .preset-opt.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
 
     .btn-copy {
       display: inline-flex;
@@ -155,7 +167,7 @@
       position: fixed;
       right: 22px;
       bottom: 78px;
-      z-index: 60;
+      z-index: 70;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -200,9 +212,10 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Edge Live
         </span>
         <span class="px-3 py-1.5 rounded-full bg-white border border-emerald-200/80 text-xs font-semibold text-emerald-800 mono">
-          <span id="kpiLinks">0</span> links
+          <span id="kpiLinks" class="inline-block w-7 h-3.5 skeleton align-middle"></span> links
         </span>
         <button
+          id="refreshBtn"
           type="button"
           onclick="loadLinks()"
           class="px-3.5 py-1.5 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200/90 rounded-xl text-xs font-bold transition"
@@ -214,73 +227,49 @@
 
     <!-- PAGE 1: CLICKS (DEFAULT) -->
     <section id="viewClicks" class="space-y-4">
-      <!-- Compact Top Bar: 2 Click Boxes + Small Date Button -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="grid grid-cols-2 gap-3 flex-1 min-w-[240px]">
-          <div class="glass-card px-4 py-3 rounded-xl flex items-center justify-between">
-            <span id="kpiTotalLabel" class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/65">Today Clicks</span>
-            <span id="kpiTotal" class="text-xl font-extrabold mono text-emerald-600">0</span>
+      <!-- Date Filter Row -->
+      <div class="flex flex-col items-start sm:flex-row sm:items-center justify-between gap-2.5">
+        <span id="rangeLabel" class="min-w-0 flex-1 text-xs font-semibold text-emerald-800/75 leading-relaxed py-0.5 px-2 skeleton text-transparent select-none">
+          Clicks for 27-12-2026 (IST)
+        </span>
+
+        <button type="button" id="dateMenuBtn" onclick="openDateModal()" class="date-trigger shrink-0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span id="dateBtnText">Today</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Stacked Click Boxes (One below the other) -->
+      <div class="grid grid-cols-1 gap-3">
+        <div class="glass-card px-5 py-4 rounded-2xl flex items-center justify-between">
+          <div>
+            <p id="kpiTotalLabel" class="text-xs font-bold uppercase tracking-wider text-emerald-800/65">Today Clicks</p>
+            <p class="text-[11px] text-emerald-800/45 mt-0.5">Total hits in selected period</p>
           </div>
-          <div class="glass-card px-4 py-3 rounded-xl flex items-center justify-between">
-            <span id="kpiUniqueLabel" class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/65">Today Unique</span>
-            <span id="kpiUnique" class="text-xl font-extrabold mono text-teal-700">0</span>
-          </div>
+          <div id="kpiTotalWrap" class="w-24 h-9 skeleton"></div>
         </div>
 
-        <!-- Compact Date Filter Dropdown -->
-        <div class="relative" id="dateMenuWrap">
-          <button type="button" id="dateMenuBtn" onclick="toggleDateMenu()" class="date-trigger">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-            </svg>
-            <span id="dateBtnText">Today</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"/>
-            </svg>
-          </button>
-
-          <div id="datePopover" class="date-popover hidden space-y-2">
-            <div class="grid grid-cols-2 gap-1">
-              <button id="chipToday" type="button" onclick="applyPreset('today', true)" class="preset-opt active">Today</button>
-              <button id="chip7d" type="button" onclick="applyPreset('7d', true)" class="preset-opt">Last 7D</button>
-              <button id="chip30d" type="button" onclick="applyPreset('30d', true)" class="preset-opt">Last 30D</button>
-              <button id="chipAll" type="button" onclick="applyPreset('all', true)" class="preset-opt">All Time</button>
-            </div>
-
-            <div class="border-t border-emerald-100 pt-2.5 space-y-2">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/60">Calendar Range (IST)</p>
-              <div class="grid grid-cols-2 gap-2">
-                <input
-                  id="fromDate"
-                  type="date"
-                  title="From date"
-                  class="w-full px-2 py-1.5 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-lg focus:outline-none focus:border-emerald-500"
-                />
-                <input
-                  id="toDate"
-                  type="date"
-                  title="To date"
-                  class="w-full px-2 py-1.5 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-lg focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-              <button
-                type="button"
-                onclick="applyCustomRange()"
-                class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
-              >
-                Apply Range
-              </button>
-            </div>
+        <div class="glass-card px-5 py-4 rounded-2xl flex items-center justify-between">
+          <div>
+            <p id="kpiUniqueLabel" class="text-xs font-bold uppercase tracking-wider text-emerald-800/65">Today Unique</p>
+            <p class="text-[11px] text-emerald-800/45 mt-0.5">Distinct visitors counted</p>
           </div>
+          <div id="kpiUniqueWrap" class="w-24 h-9 skeleton"></div>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-800/65 px-1">
-        <span id="rangeLabel">Loading Nemonics stats...</span>
-        <span>Auto-refreshes daily at 12:00 AM IST</span>
-      </div>
+      <p class="text-[11px] text-emerald-800/50 text-right px-1">Auto-refreshes daily at 12:00 AM IST</p>
 
-      <div class="glass-card rounded-2xl overflow-hidden">
+      <!-- Links-wise Data Table (At the bottom) -->
+      <div class="glass-card rounded-2xl overflow-hidden mt-2">
+        <div class="px-4 py-3 border-b border-emerald-100 bg-emerald-50/60 flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-900">Link-wise Clicks</h2>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-emerald-50/90 border-b border-emerald-100 text-emerald-900/75 text-xs uppercase tracking-wider">
@@ -366,22 +355,95 @@
     </button>
   </nav>
 
+  <!-- Centered Date Filter Modal (iPhone friendly) -->
+  <div id="dateModal" class="hidden fixed inset-0 bg-emerald-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="handleBackdropClose(event, 'dateModal')">
+    <div class="bg-white border border-emerald-200 rounded-2xl p-5 w-full max-w-xs space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-emerald-950">Select Date Range</h3>
+        <button type="button" onclick="closeDateModal()" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-bold text-sm grid place-items-center">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="chipToday" type="button" onclick="applyPreset('today', true)" class="preset-opt active">Today</button>
+        <button id="chip7d" type="button" onclick="applyPreset('7d', true)" class="preset-opt">Last 7D</button>
+        <button id="chip30d" type="button" onclick="applyPreset('30d', true)" class="preset-opt">Last 30D</button>
+        <button id="chipAll" type="button" onclick="applyPreset('all', true)" class="preset-opt">All Time</button>
+      </div>
+
+      <div class="border-t border-emerald-100 pt-3 space-y-2.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/60">Calendar Range (IST)</p>
+        <div class="space-y-2">
+          <div>
+            <label class="text-[11px] font-semibold text-emerald-800/65">From</label>
+            <input
+              id="fromDate"
+              type="date"
+              class="w-full mt-0.5 px-3 py-2 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-emerald-800/65">To</label>
+            <input
+              id="toDate"
+              type="date"
+              class="w-full mt-0.5 px-3 py-2 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="applyCustomRange()"
+          class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
+        >
+          Apply Range
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Edit Modal -->
-  <div id="editModal" class="hidden fixed inset-0 bg-emerald-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+  <div id="editModal" class="hidden fixed inset-0 bg-emerald-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="handleBackdropClose(event, 'editModal')">
     <div class="bg-white border border-emerald-200 rounded-2xl p-5 w-full max-w-md space-y-4 shadow-2xl">
-      <h3 class="font-bold text-lg text-emerald-950">Edit Nemonic Destination</h3>
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-emerald-950">Edit Nemonic Destination</h3>
+        <button type="button" onclick="closeEdit()" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-bold text-sm grid place-items-center">✕</button>
+      </div>
       <input type="hidden" id="editId" />
       <div>
         <label class="text-xs font-semibold uppercase tracking-wide text-emerald-800/70">Title</label>
-        <input id="editTitle" type="text" class="w-full mt-1 bg-emerald-50/50 border border-emerald-200 rounded-xl px-3.5 py-2 text-sm" />
+        <input id="editTitle" type="text" class="w-full mt-1 bg-emerald-50/50 border border-emerald-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
       </div>
       <div>
         <label class="text-xs font-semibold uppercase tracking-wide text-emerald-800/70">New Destination URL</label>
-        <input id="editUrl" type="url" required class="w-full mt-1 bg-emerald-50/50 border border-emerald-200 rounded-xl px-3.5 py-2 text-sm" />
+        <input id="editUrl" type="url" required class="w-full mt-1 bg-emerald-50/50 border border-emerald-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
       </div>
       <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeEdit()" class="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-sm font-semibold">Cancel</button>
-        <button onclick="saveEdit()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold">Save</button>
+        <button type="button" onclick="closeEdit()" class="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-sm font-semibold">Cancel</button>
+        <button type="button" onclick="saveEdit()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Delete Confirmation Modal (Matching Green + White Theme) -->
+  <div id="deleteModal" class="hidden fixed inset-0 bg-emerald-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="handleBackdropClose(event, 'deleteModal')">
+    <div class="bg-white border border-emerald-200 rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 grid place-items-center shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="font-bold text-base text-emerald-950">Delete Nemonic Link?</h3>
+          <p class="text-xs text-emerald-800/65 mt-1">
+            You are about to delete <span id="deleteSlugLabel" class="mono font-bold text-emerald-900"></span>. This cannot be undone.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-sm font-semibold">Cancel</button>
+        <button type="button" onclick="confirmDeleteLink()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold">Delete</button>
       </div>
     </div>
   </div>
@@ -418,18 +480,19 @@
       toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
     }
 
-    function toggleDateMenu() {
-      document.getElementById("datePopover").classList.toggle("hidden");
+    function handleBackdropClose(event, modalId) {
+      if (event.target.id === modalId) {
+        document.getElementById(modalId).classList.add("hidden");
+      }
     }
 
-    function closeDateMenu() {
-      document.getElementById("datePopover").classList.add("hidden");
+    function openDateModal() {
+      document.getElementById("dateModal").classList.remove("hidden");
     }
 
-    document.addEventListener("click", (e) => {
-      const wrap = document.getElementById("dateMenuWrap");
-      if (wrap && !wrap.contains(e.target)) closeDateMenu();
-    });
+    function closeDateModal() {
+      document.getElementById("dateModal").classList.add("hidden");
+    }
 
     let currentView = "clicks";
     function switchView(view) {
@@ -449,6 +512,12 @@
       return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     }
 
+    function formatDisplayDateIST(ymd = "") {
+      const parts = String(ymd).split("-");
+      if (parts.length !== 3) return ymd;
+      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+
     function shiftDateIST(ymd, daysDelta) {
       const [y, m, d] = ymd.split("-").map(Number);
       const dt = new Date(Date.UTC(y, m - 1, d + daysDelta));
@@ -464,6 +533,8 @@
     let trackedTodayIST = getTodayIST();
     let cachedRows = [];
     let hasDailyTable = false;
+    let pendingDeleteId = null;
+    let isLoadingData = false;
 
     function setActiveChip(preset) {
       activePreset = preset;
@@ -473,7 +544,7 @@
       });
     }
 
-    function applyPreset(preset, closeMenu = false) {
+    function applyPreset(preset, closeModal = false) {
       const today = getTodayIST();
       setActiveChip(preset);
       fromInput.max = today;
@@ -495,7 +566,7 @@
         dateBtnText.textContent = "All Time";
       }
 
-      if (closeMenu) closeDateMenu();
+      if (closeModal) closeDateModal();
       loadLinks();
     }
 
@@ -507,8 +578,10 @@
       fromInput.value = start;
       toInput.value = end;
       setActiveChip("custom");
-      dateBtnText.textContent = start === end ? start.slice(5) : `${start.slice(5)} → ${end.slice(5)}`;
-      closeDateMenu();
+      dateBtnText.textContent = start === end
+        ? formatDisplayDateIST(start)
+        : `${formatDisplayDateIST(start)} → ${formatDisplayDateIST(end)}`;
+      closeDateModal();
       loadLinks();
     }
 
@@ -562,13 +635,61 @@
         .replace(/'/g, "&#39;");
     }
 
+    function setLoadingSkeleton(loading) {
+      isLoadingData = loading;
+      const refreshBtn = document.getElementById("refreshBtn");
+      if (refreshBtn) {
+        refreshBtn.disabled = loading;
+        refreshBtn.textContent = loading ? "Syncing..." : "Refresh";
+        refreshBtn.classList.toggle("opacity-70", loading);
+      }
+
+      const kpiLinks = document.getElementById("kpiLinks");
+      const totalWrap = document.getElementById("kpiTotalWrap");
+      const uniqueWrap = document.getElementById("kpiUniqueWrap");
+
+      if (loading) {
+        kpiLinks.innerHTML = `<span class="inline-block w-7 h-3.5 skeleton align-middle"></span>`;
+        if (!rangeLabel.textContent || rangeLabel.textContent.trim() === "") {
+          rangeLabel.textContent = "Clicks for 27-12-2026 (IST)";
+        }
+        rangeLabel.classList.add("skeleton", "text-transparent", "select-none");
+        totalWrap.className = "w-24 h-9 skeleton";
+        totalWrap.textContent = "";
+        uniqueWrap.className = "w-24 h-9 skeleton";
+        uniqueWrap.textContent = "";
+
+        const skeletonRows = cachedRows.length ? Math.min(cachedRows.length, 4) : 3;
+        document.getElementById("clicksBody").innerHTML = Array.from({ length: skeletonRows }, () => `
+          <tr>
+            <td class="p-3.5"><div class="h-4 w-28 skeleton mb-1.5"></div><div class="h-3 w-20 skeleton"></div></td>
+            <td class="p-3.5"><div class="h-5 w-12 mx-auto skeleton"></div></td>
+            <td class="p-3.5"><div class="h-5 w-12 mx-auto skeleton"></div></td>
+          </tr>
+        `).join("");
+
+        document.getElementById("shortenerBody").innerHTML = Array.from({ length: skeletonRows }, () => `
+          <tr>
+            <td class="p-3.5"><div class="h-4 w-28 skeleton mb-1.5"></div><div class="h-3 w-20 skeleton"></div></td>
+            <td class="p-3.5"><div class="h-4 w-44 skeleton"></div></td>
+            <td class="p-3.5 text-right"><div class="h-7 w-28 ml-auto skeleton"></div></td>
+          </tr>
+        `).join("");
+      } else {
+        rangeLabel.classList.remove("skeleton", "text-transparent", "select-none");
+      }
+    }
+
     async function loadLinks() {
+      setLoadingSkeleton(true);
+
       const { data: linksData, error } = await db
         .from("links")
         .select("*")
         .order("created_at", { ascending: false });
 
       if (error) {
+        setLoadingSkeleton(false);
         notify("Nemonics load error: " + error.message);
         return;
       }
@@ -603,13 +724,12 @@
         const summed = rangeSumMap.get(item.id) || { total: 0, unique: 0 };
         return {
           ...item,
-          lifetimeTotal,
-          lifetimeUnique,
           displayTotal: isAllTime ? lifetimeTotal : summed.total,
           displayUnique: isAllTime ? lifetimeUnique : summed.unique,
         };
       });
 
+      setLoadingSkeleton(false);
       document.getElementById("kpiLinks").textContent = cachedRows.length;
       renderShortenerTable();
       renderClicksView(isAllTime, startDate, endDate);
@@ -636,7 +756,7 @@
             <td class="p-3.5 text-right space-x-1.5 whitespace-nowrap">
               <button onclick="copyShortUrl('${escapeHtml(shortUrl)}', this)" class="btn-copy">${copyIcon}<span>Copy</span></button>
               <button onclick="openEdit('${item.id}', '${encodeURIComponent(item.title || "")}', '${encodeURIComponent(item.destination_url)}')" class="text-xs font-semibold px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg transition">Edit</button>
-              <button onclick="deleteLink('${item.id}')" class="text-xs font-semibold px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition">Delete</button>
+              <button onclick="openDeleteModal('${item.id}', '${encodeURIComponent(item.slug)}')" class="text-xs font-semibold px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition">Delete</button>
             </td>
           </tr>
         `;
@@ -650,19 +770,26 @@
       document.getElementById("colTotalHeader").textContent = `${prefix} Total`;
       document.getElementById("colUniqueHeader").textContent = `${prefix} Unique`;
 
+      const displayStart = formatDisplayDateIST(startDate);
+      const displayEnd = formatDisplayDateIST(endDate);
+
       if (isAllTime) {
-        rangeLabel.textContent = "Showing all-time lifetime totals across all dates";
+        rangeLabel.textContent = "All-time totals across all dates";
       } else if (hasDailyTable) {
         rangeLabel.textContent =
           startDate === endDate
-            ? `Showing clicks for ${startDate} (IST)`
-            : `Showing summed clicks from ${startDate} to ${endDate} (IST)`;
+            ? `Clicks for ${displayStart} (IST)`
+            : `${displayStart} → ${displayEnd} (IST)`;
       } else {
-        rangeLabel.textContent = `daily_clicks unavailable (check 401/grants) — ${startDate} → ${endDate}`;
+        rangeLabel.textContent = `daily_clicks unavailable — ${displayStart}`;
       }
 
-      document.getElementById("kpiTotal").textContent = cachedRows.reduce((s, r) => s + r.displayTotal, 0);
-      document.getElementById("kpiUnique").textContent = cachedRows.reduce((s, r) => s + r.displayUnique, 0);
+      const totalWrap = document.getElementById("kpiTotalWrap");
+      const uniqueWrap = document.getElementById("kpiUniqueWrap");
+      totalWrap.className = "text-3xl font-extrabold mono text-emerald-600";
+      uniqueWrap.className = "text-3xl font-extrabold mono text-teal-700";
+      totalWrap.textContent = cachedRows.reduce((s, r) => s + r.displayTotal, 0);
+      uniqueWrap.textContent = cachedRows.reduce((s, r) => s + r.displayUnique, 0);
 
       const tbody = document.getElementById("clicksBody");
       if (!cachedRows.length) {
@@ -679,10 +806,7 @@
               <span class="mono font-semibold text-emerald-700">/${safeSlug}</span>
               <div class="text-xs text-emerald-800/60 mt-0.5">${safeTitle}</div>
             </td>
-            <td class="p-3.5 text-center">
-              <div class="mono font-bold text-emerald-600">${item.displayTotal}</div>
-              ${!isAllTime ? `<div class="text-[11px] text-emerald-800/45">all-time: ${item.lifetimeTotal}</div>` : ""}
-            </td>
+            <td class="p-3.5 text-center mono font-bold text-emerald-600">${item.displayTotal}</td>
             <td class="p-3.5 text-center mono font-bold text-teal-700">${item.displayUnique}</td>
           </tr>
         `;
@@ -747,8 +871,22 @@
       loadLinks();
     }
 
-    async function deleteLink(id) {
-      if (!confirm("Delete this Nemonics link?")) return;
+    function openDeleteModal(id, encodedSlug) {
+      pendingDeleteId = id;
+      document.getElementById("deleteSlugLabel").textContent = "/" + decodeURIComponent(encodedSlug);
+      document.getElementById("deleteModal").classList.remove("hidden");
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById("deleteModal").classList.add("hidden");
+    }
+
+    async function confirmDeleteLink() {
+      if (!pendingDeleteId) return;
+      const id = pendingDeleteId;
+      closeDeleteModal();
+
       const { error } = await db.from("links").delete().eq("id", id);
       if (error) notify("Delete failed: " + error.message);
       else {
