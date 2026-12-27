@@ -3,94 +3,227 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LinkPulse — URL Shortener Dashboard</title>
+  <title>Nemonics — Link Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.08);
+      --accent: #4f46e5;
+      --accent-2: #06b6d4;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 10% -8%, rgba(79, 70, 229, 0.14), transparent 60%),
+        radial-gradient(760px 380px at 92% 0%, rgba(6, 182, 212, 0.14), transparent 58%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      box-shadow: 0 14px 40px -18px rgba(15, 23, 42, 0.16);
+    }
+
+    .btn-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(79, 70, 229, 0.2);
+      transition: all 0.15s ease;
+    }
+
+    .btn-copy:hover { background: rgba(79, 70, 229, 0.16); }
+
+    .btn-copy.copied {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: rgba(5, 150, 105, 0.3);
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.45);
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-5xl mx-auto p-6 space-y-6">
+<body>
+  <div class="max-w-5xl mx-auto px-5 py-9 space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div>
-        <h1 class="text-2xl font-bold text-indigo-400">LinkPulse</h1>
-        <p class="text-sm text-slate-400">Shorten links, edit destinations & track real-time clicks</p>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div
+          class="w-11 h-11 rounded-2xl grid place-items-center text-white font-extrabold text-lg shadow-lg"
+          style="background: linear-gradient(135deg, var(--accent), var(--accent-2));"
+        >
+          N
+        </div>
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Nemonics</h1>
+          <p class="text-sm text-slate-500">Shorten links, edit destinations &amp; track live Nemonics clicks</p>
+        </div>
       </div>
-      <button onclick="loadLinks()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm">
-        Refresh Stats
-      </button>
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-slate-600">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Edge Live
+        </span>
+        <button
+          onclick="loadLinks()"
+          class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 rounded-xl text-sm font-semibold transition"
+        >
+          Refresh Stats
+        </button>
+      </div>
     </div>
 
     <!-- KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
-        <p class="text-xs text-slate-400 uppercase">Total Links</p>
-        <p id="kpiLinks" class="text-2xl font-bold mt-1">0</p>
+      <div class="glass-card p-5 rounded-2xl">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Links</p>
+        <p id="kpiLinks" class="text-3xl font-extrabold mt-1.5 text-slate-900">0</p>
       </div>
-      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
-        <p class="text-xs text-slate-400 uppercase">Total Clicks</p>
-        <p id="kpiTotal" class="text-2xl font-bold mt-1 text-emerald-400">0</p>
+      <div class="glass-card p-5 rounded-2xl">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Clicks</p>
+        <p id="kpiTotal" class="text-3xl font-extrabold mt-1.5 text-emerald-600">0</p>
       </div>
-      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
-        <p class="text-xs text-slate-400 uppercase">Unique Clicks</p>
-        <p id="kpiUnique" class="text-2xl font-bold mt-1 text-sky-400">0</p>
+      <div class="glass-card p-5 rounded-2xl">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Unique Clicks</p>
+        <p id="kpiUnique" class="text-3xl font-extrabold mt-1.5 text-indigo-600">0</p>
       </div>
     </div>
 
     <!-- Create Form -->
-    <form id="createForm" class="bg-slate-900 border border-slate-800 p-5 rounded-xl space-y-4">
-      <h2 class="font-semibold">Create Short Link</h2>
+    <form id="createForm" class="glass-card p-5 sm:p-6 rounded-2xl space-y-4">
+      <h2 class="font-bold text-slate-900 text-base">Create Nemonic Link</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <input id="destUrl" type="url" required placeholder="https://example.com/very-long-url"
-          class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
-        <input id="customSlug" type="text" placeholder="Custom alias (optional)"
-          class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+        <input
+          id="destUrl"
+          type="url"
+          required
+          placeholder="https://example.com/very-long-url"
+          class="md:col-span-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+        />
+        <input
+          id="customSlug"
+          type="text"
+          placeholder="Custom alias (optional)"
+          class="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+        />
       </div>
       <div class="flex flex-col sm:flex-row gap-3">
-        <input id="linkTitle" type="text" placeholder="Title (optional, e.g. Instagram Bio)"
-          class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
-        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium">
+        <input
+          id="linkTitle"
+          type="text"
+          placeholder="Title (optional, e.g. Instagram Bio)"
+          class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+        />
+        <button
+          type="submit"
+          class="px-5 py-2.5 text-white rounded-xl text-sm font-bold shadow-md transition hover:brightness-105"
+          style="background: linear-gradient(135deg, #4f46e5, #6366f1);"
+        >
           Shorten URL
         </button>
       </div>
     </form>
 
     <!-- Links Table -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+    <div class="glass-card rounded-2xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
-          <thead class="bg-slate-800/60 text-slate-300">
+          <thead class="bg-slate-900/[0.03] border-b border-slate-200/70 text-slate-600 text-xs uppercase tracking-wider">
             <tr>
-              <th class="p-3">Short Link</th>
-              <th class="p-3">Destination</th>
-              <th class="p-3 text-center">Total</th>
-              <th class="p-3 text-center">Unique</th>
-              <th class="p-3 text-right">Actions</th>
+              <th class="p-3.5">Nemonic Link</th>
+              <th class="p-3.5">Destination</th>
+              <th class="p-3.5 text-center">Total</th>
+              <th class="p-3.5 text-center">Unique</th>
+              <th class="p-3.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody id="linksBody" class="divide-y divide-slate-800"></tbody>
+          <tbody id="linksBody" class="divide-y divide-slate-200/60 bg-white/70"></tbody>
         </table>
       </div>
     </div>
   </div>
 
   <!-- Edit Modal -->
-  <div id="editModal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-xl p-5 w-full max-w-md space-y-4">
-      <h3 class="font-semibold text-lg">Edit Destination URL</h3>
+  <div id="editModal" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 w-full max-w-md space-y-4 shadow-2xl">
+      <h3 class="font-bold text-lg text-slate-900">Edit Nemonic Destination</h3>
       <input type="hidden" id="editId" />
       <div>
-        <label class="text-xs text-slate-400">Title</label>
-        <input id="editTitle" type="text" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">Title</label>
+        <input id="editTitle" type="text" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm" />
       </div>
       <div>
-        <label class="text-xs text-slate-400">New Destination URL</label>
-        <input id="editUrl" type="url" required class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">New Destination URL</label>
+        <input id="editUrl" type="url" required class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm" />
       </div>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeEdit()" class="px-4 py-2 bg-slate-800 rounded-lg text-sm">Cancel</button>
-        <button onclick="saveEdit()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium">Save</button>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeEdit()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Cancel</button>
+        <button onclick="saveEdit()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold">Save</button>
       </div>
     </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText">Copied to clipboard — Nemonics ready</span>
   </div>
 
   <script>
@@ -103,6 +236,18 @@
       { db: { schema: "public" } }
     );
     const baseUrl = window.location.origin;
+
+    const copyIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+    const checkIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    let toastTimer;
+    function notify(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
 
     function randomSlug(len = 6) {
       const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -125,7 +270,7 @@
         .order("created_at", { ascending: false });
 
       if (error) {
-        alert("Error loading links: " + error.message);
+        notify("Nemonics load error: " + error.message);
         return;
       }
 
@@ -134,26 +279,31 @@
       document.getElementById("kpiUnique").textContent = data.reduce((s, r) => s + (r.unique_clicks || 0), 0);
 
       const tbody = document.getElementById("linksBody");
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500">No Nemonics links yet. Create one above.</td></tr>`;
+        return;
+      }
+
       tbody.innerHTML = data.map((item) => {
         const shortUrl = `${baseUrl}/${item.slug}`;
         const safeSlug = escapeHtml(item.slug);
         const safeTitle = escapeHtml(item.title || "");
         const safeDest = escapeHtml(item.destination_url);
         return `
-          <tr class="hover:bg-slate-800/30">
-            <td class="p-3">
-              <a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener" class="font-medium text-indigo-400 hover:underline">${safeSlug}</a>
-              <div class="text-xs text-slate-400">${safeTitle}</div>
+          <tr class="hover:bg-indigo-50/40 transition">
+            <td class="p-3.5">
+              <a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener" class="mono font-semibold text-indigo-600 hover:underline">/${safeSlug}</a>
+              <div class="text-xs text-slate-500 mt-0.5">${safeTitle}</div>
             </td>
-            <td class="p-3 max-w-xs truncate text-slate-300" title="${safeDest}">
+            <td class="p-3.5 max-w-xs truncate text-slate-600" title="${safeDest}">
               ${safeDest}
             </td>
-            <td class="p-3 text-center font-semibold text-emerald-400">${item.total_clicks || 0}</td>
-            <td class="p-3 text-center font-semibold text-sky-400">${item.unique_clicks || 0}</td>
-            <td class="p-3 text-right space-x-2 whitespace-nowrap">
-              <button onclick="copyShortUrl('${escapeHtml(shortUrl)}', this)" class="text-xs px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded">Copy</button>
-              <button onclick="openEdit('${item.id}', '${encodeURIComponent(item.title || "")}', '${encodeURIComponent(item.destination_url)}')" class="text-xs px-2 py-1 bg-indigo-600/80 hover:bg-indigo-600 rounded">Edit</button>
-              <button onclick="deleteLink('${item.id}')" class="text-xs px-2 py-1 bg-rose-600/80 hover:bg-rose-600 rounded">Delete</button>
+            <td class="p-3.5 text-center mono font-bold text-emerald-600">${item.total_clicks || 0}</td>
+            <td class="p-3.5 text-center mono font-bold text-indigo-600">${item.unique_clicks || 0}</td>
+            <td class="p-3.5 text-right space-x-1.5 whitespace-nowrap">
+              <button onclick="copyShortUrl('${escapeHtml(shortUrl)}', this)" class="btn-copy">${copyIcon}<span>Copy</span></button>
+              <button onclick="openEdit('${item.id}', '${encodeURIComponent(item.title || "")}', '${encodeURIComponent(item.destination_url)}')" class="text-xs font-semibold px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Edit</button>
+              <button onclick="deleteLink('${item.id}')" class="text-xs font-semibold px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition">Delete</button>
             </td>
           </tr>
         `;
@@ -163,11 +313,15 @@
     async function copyShortUrl(shortUrl, btn) {
       try {
         await navigator.clipboard.writeText(shortUrl);
-        const oldText = btn.textContent;
-        btn.textContent = "Copied";
-        setTimeout(() => { btn.textContent = oldText; }, 1200);
+        btn.classList.add("copied");
+        btn.innerHTML = `${checkIcon}<span>Copied</span>`;
+        notify("Nemonics link copied to clipboard");
+        setTimeout(() => {
+          btn.classList.remove("copied");
+          btn.innerHTML = `${copyIcon}<span>Copy</span>`;
+        }, 1600);
       } catch {
-        alert("Copy manually: " + shortUrl);
+        notify("Copy manually: " + shortUrl);
       }
     }
 
@@ -180,10 +334,11 @@
 
       const { error } = await db.from("links").insert([{ slug, destination_url, title }]);
       if (error) {
-        alert("Error: " + error.message);
+        notify("Error: " + error.message);
         return;
       }
       e.target.reset();
+      notify(`Nemonics link created: /${slug}`);
       loadLinks();
     });
 
@@ -205,18 +360,22 @@
 
       const { error } = await db.from("links").update({ title, destination_url }).eq("id", id);
       if (error) {
-        alert("Update failed: " + error.message);
+        notify("Update failed: " + error.message);
         return;
       }
       closeEdit();
+      notify("Nemonics link updated");
       loadLinks();
     }
 
     async function deleteLink(id) {
-      if (!confirm("Delete this link?")) return;
+      if (!confirm("Delete this Nemonics link?")) return;
       const { error } = await db.from("links").delete().eq("id", id);
-      if (error) alert("Delete failed: " + error.message);
-      else loadLinks();
+      if (error) notify("Delete failed: " + error.message);
+      else {
+        notify("Nemonics link deleted");
+        loadLinks();
+      }
     }
 
     loadLinks();
