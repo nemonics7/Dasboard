@@ -5,5 +5,9 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS"
+  },
+  "vars": {
+    "SUPABASE_URL": "https://vsqhmeqffxuljcweyahd.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZzcWhtZXFmZnh1bGpjd2V5YWhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyODM4NjUsImV4cCI6MjExMzg1OTg2NX0.FsGME13UbrdqXc-e8mdRWcbrMfI3rZ54OLuwEFKASF4"
   }
 }
