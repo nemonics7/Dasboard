@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nemonics — Link Shortner </title>
+  <title>Nemonics — Link Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -14,16 +14,15 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f6f8fc;
-      --surface: rgba(255, 255, 255, 0.88);
-      --ink: #0f172a;
-      --muted: #64748b;
-      --line: rgba(15, 23, 42, 0.08);
-      --accent: #4f46e5;
-      --accent-2: #06b6d4;
-      --accent-soft: rgba(79, 70, 229, 0.1);
-      --ok: #059669;
-      --ok-soft: rgba(5, 150, 105, 0.12);
+      --bg: #f6fbf8;
+      --surface: rgba(255, 255, 255, 0.94);
+      --ink: #0f2419;
+      --muted: #5c7567;
+      --line: rgba(5, 150, 105, 0.14);
+      --accent: #059669;
+      --accent-2: #10b981;
+      --accent-dark: #047857;
+      --accent-soft: rgba(5, 150, 105, 0.1);
     }
 
     * { box-sizing: border-box; }
@@ -31,11 +30,12 @@
     body {
       margin: 0;
       min-height: 100vh;
+      padding-bottom: 92px;
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--ink);
       background:
-        radial-gradient(900px 420px at 10% -8%, rgba(79, 70, 229, 0.14), transparent 60%),
-        radial-gradient(760px 380px at 92% 0%, rgba(6, 182, 212, 0.14), transparent 58%),
+        radial-gradient(880px 380px at 8% -6%, rgba(16, 185, 129, 0.13), transparent 60%),
+        radial-gradient(740px 340px at 94% 0%, rgba(5, 150, 105, 0.09), transparent 58%),
         var(--bg);
       -webkit-font-smoothing: antialiased;
     }
@@ -44,23 +44,56 @@
 
     .glass-card {
       background: var(--surface);
-      backdrop-filter: blur(14px);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--line);
-      box-shadow: 0 14px 40px -18px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 12px 34px -18px rgba(4, 120, 87, 0.18);
     }
 
-    .chip-btn {
-      padding: 6px 10px;
-      border-radius: 9px;
-      font-size: 12px;
+    .date-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 11px;
+      background: #ffffff;
+      border: 1px solid rgba(5, 150, 105, 0.25);
+      color: var(--ink);
+      font-size: 12.5px;
       font-weight: 700;
-      color: var(--muted);
-      background: transparent;
       transition: all 0.15s ease;
     }
 
-    .chip-btn:hover { background: rgba(15, 23, 42, 0.04); color: var(--ink); }
-    .chip-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .date-trigger:hover {
+      border-color: var(--accent);
+      background: #f0fdf4;
+    }
+
+    .date-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 268px;
+      z-index: 50;
+      background: #ffffff;
+      border: 1px solid rgba(5, 150, 105, 0.2);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 20px 44px -14px rgba(4, 120, 87, 0.28);
+    }
+
+    .preset-opt {
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+
+    .preset-opt:hover { background: #f0fdf4; color: var(--accent-dark); }
+    .preset-opt.active { background: var(--accent-soft); color: var(--accent-dark); }
 
     .btn-copy {
       display: inline-flex;
@@ -71,34 +104,68 @@
       font-size: 12px;
       font-weight: 700;
       background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid rgba(79, 70, 229, 0.2);
+      color: var(--accent-dark);
+      border: 1px solid rgba(5, 150, 105, 0.22);
       transition: all 0.15s ease;
     }
 
-    .btn-copy:hover { background: rgba(79, 70, 229, 0.16); }
+    .btn-copy:hover { background: rgba(5, 150, 105, 0.18); }
 
     .btn-copy.copied {
-      background: var(--ok-soft);
-      color: var(--ok);
-      border-color: rgba(5, 150, 105, 0.3);
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 16px;
+      background: #064e3b;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 18px 36px -12px rgba(6, 78, 59, 0.48);
+    }
+
+    .nav-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #a7f3d0;
+      transition: all 0.15s ease;
+    }
+
+    .nav-item:hover { color: #ffffff; }
+    .nav-item.active {
+      background: #10b981;
+      color: #022c22;
     }
 
     .toast {
       position: fixed;
       right: 22px;
-      bottom: 22px;
+      bottom: 78px;
       z-index: 60;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 13px 16px;
+      padding: 12px 16px;
       border-radius: 14px;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 13.5px;
+      background: #064e3b;
+      color: #ecfdf5;
+      font-size: 13px;
       font-weight: 600;
-      box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.45);
+      box-shadow: 0 18px 40px -12px rgba(6, 78, 59, 0.45);
       opacity: 0;
       transform: translateY(14px);
       pointer-events: none;
@@ -112,155 +179,216 @@
   </style>
 </head>
 <body>
-  <div class="max-w-5xl mx-auto px-5 py-9 space-y-6">
+  <div class="max-w-5xl mx-auto px-5 py-8 space-y-5">
     <!-- Header -->
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-center gap-3.5">
         <div
           class="w-11 h-11 rounded-2xl grid place-items-center text-white font-extrabold text-lg shadow-lg"
-          style="background: linear-gradient(135deg, var(--accent), var(--accent-2));"
+          style="background: linear-gradient(135deg, #059669, #10b981);"
         >
           N
         </div>
         <div>
-          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Nemonics</h1>
-          <p class="text-sm text-slate-500">Shorten links, edit destinations &amp; track date-range clicks</p>
+          <h1 class="text-2xl font-extrabold tracking-tight text-emerald-950">Nemonics</h1>
+          <p id="pageSubtitle" class="text-sm text-emerald-800/65">Today's click analytics (IST)</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="inline-flex items-center p-1 bg-white border border-slate-200/90 rounded-xl">
-          <button id="chipToday" type="button" onclick="applyPreset('today')" class="chip-btn active">Today</button>
-          <button id="chip7d" type="button" onclick="applyPreset('7d')" class="chip-btn">7D</button>
-          <button id="chip30d" type="button" onclick="applyPreset('30d')" class="chip-btn">30D</button>
-          <button id="chipAll" type="button" onclick="applyPreset('all')" class="chip-btn">All Time</button>
-        </div>
-
-        <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5">
-          <input
-            id="fromDate"
-            type="date"
-            title="Start date (IST)"
-            class="text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none"
-          />
-          <span class="text-slate-400 text-xs font-bold">→</span>
-          <input
-            id="toDate"
-            type="date"
-            title="End date (IST)"
-            class="text-xs sm:text-sm font-semibold text-slate-700 bg-transparent focus:outline-none"
-          />
-        </div>
-
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-emerald-200/80 text-xs font-semibold text-emerald-800">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Edge Live
+        </span>
+        <span class="px-3 py-1.5 rounded-full bg-white border border-emerald-200/80 text-xs font-semibold text-emerald-800 mono">
+          <span id="kpiLinks">0</span> links
+        </span>
         <button
           type="button"
           onclick="loadLinks()"
-          class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 rounded-xl text-sm font-semibold transition"
+          class="px-3.5 py-1.5 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200/90 rounded-xl text-xs font-bold transition"
         >
           Refresh
         </button>
       </div>
     </div>
 
-    <!-- Status Strip -->
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
-      <span id="rangeLabel">Loading Nemonics range stats...</span>
-      <span>Auto-refreshes daily at 12:00 AM IST</span>
-    </div>
+    <!-- PAGE 1: CLICKS (DEFAULT) -->
+    <section id="viewClicks" class="space-y-4">
+      <!-- Compact Top Bar: 2 Click Boxes + Small Date Button -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="grid grid-cols-2 gap-3 flex-1 min-w-[240px]">
+          <div class="glass-card px-4 py-3 rounded-xl flex items-center justify-between">
+            <span id="kpiTotalLabel" class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/65">Today Clicks</span>
+            <span id="kpiTotal" class="text-xl font-extrabold mono text-emerald-600">0</span>
+          </div>
+          <div class="glass-card px-4 py-3 rounded-xl flex items-center justify-between">
+            <span id="kpiUniqueLabel" class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/65">Today Unique</span>
+            <span id="kpiUnique" class="text-xl font-extrabold mono text-teal-700">0</span>
+          </div>
+        </div>
 
-    <!-- KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="glass-card p-5 rounded-2xl">
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Links</p>
-        <p id="kpiLinks" class="text-3xl font-extrabold mt-1.5 text-slate-900">0</p>
-      </div>
-      <div class="glass-card p-5 rounded-2xl">
-        <p id="kpiTotalLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500">Range Clicks</p>
-        <p id="kpiTotal" class="text-3xl font-extrabold mt-1.5 text-emerald-600">0</p>
-      </div>
-      <div class="glass-card p-5 rounded-2xl">
-        <p id="kpiUniqueLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500">Range Unique</p>
-        <p id="kpiUnique" class="text-3xl font-extrabold mt-1.5 text-indigo-600">0</p>
-      </div>
-    </div>
+        <!-- Compact Date Filter Dropdown -->
+        <div class="relative" id="dateMenuWrap">
+          <button type="button" id="dateMenuBtn" onclick="toggleDateMenu()" class="date-trigger">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span id="dateBtnText">Today</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
 
-    <!-- Create Form -->
-    <form id="createForm" class="glass-card p-5 sm:p-6 rounded-2xl space-y-4">
-      <h2 class="font-bold text-slate-900 text-base">Create Nemonic Link</h2>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <input
-          id="destUrl"
-          type="url"
-          required
-          placeholder="https://example.com/very-long-url"
-          class="md:col-span-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-        />
-        <input
-          id="customSlug"
-          type="text"
-          placeholder="Custom alias (optional)"
-          class="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-        />
-      </div>
-      <div class="flex flex-col sm:flex-row gap-3">
-        <input
-          id="linkTitle"
-          type="text"
-          placeholder="Title (optional, e.g. Instagram Bio)"
-          class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-        />
-        <button
-          type="submit"
-          class="px-5 py-2.5 text-white rounded-xl text-sm font-bold shadow-md transition hover:brightness-105"
-          style="background: linear-gradient(135deg, #4f46e5, #6366f1);"
-        >
-          Shorten URL
-        </button>
-      </div>
-    </form>
+          <div id="datePopover" class="date-popover hidden space-y-2">
+            <div class="grid grid-cols-2 gap-1">
+              <button id="chipToday" type="button" onclick="applyPreset('today', true)" class="preset-opt active">Today</button>
+              <button id="chip7d" type="button" onclick="applyPreset('7d', true)" class="preset-opt">Last 7D</button>
+              <button id="chip30d" type="button" onclick="applyPreset('30d', true)" class="preset-opt">Last 30D</button>
+              <button id="chipAll" type="button" onclick="applyPreset('all', true)" class="preset-opt">All Time</button>
+            </div>
 
-    <!-- Links Table -->
-    <div class="glass-card rounded-2xl overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-900/[0.03] border-b border-slate-200/70 text-slate-600 text-xs uppercase tracking-wider">
-            <tr>
-              <th class="p-3.5">Nemonic Link</th>
-              <th class="p-3.5">Destination</th>
-              <th id="colTotalHeader" class="p-3.5 text-center">Range Total</th>
-              <th id="colUniqueHeader" class="p-3.5 text-center">Range Unique</th>
-              <th class="p-3.5 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="linksBody" class="divide-y divide-slate-200/60 bg-white/70"></tbody>
-        </table>
+            <div class="border-t border-emerald-100 pt-2.5 space-y-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/60">Calendar Range (IST)</p>
+              <div class="grid grid-cols-2 gap-2">
+                <input
+                  id="fromDate"
+                  type="date"
+                  title="From date"
+                  class="w-full px-2 py-1.5 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-lg focus:outline-none focus:border-emerald-500"
+                />
+                <input
+                  id="toDate"
+                  type="date"
+                  title="To date"
+                  class="w-full px-2 py-1.5 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-lg focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <button
+                type="button"
+                onclick="applyCustomRange()"
+                class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+              >
+                Apply Range
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-800/65 px-1">
+        <span id="rangeLabel">Loading Nemonics stats...</span>
+        <span>Auto-refreshes daily at 12:00 AM IST</span>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-emerald-50/90 border-b border-emerald-100 text-emerald-900/75 text-xs uppercase tracking-wider">
+              <tr>
+                <th class="p-3.5">Nemonic Link</th>
+                <th id="colTotalHeader" class="p-3.5 text-center">Today Total</th>
+                <th id="colUniqueHeader" class="p-3.5 text-center">Today Unique</th>
+              </tr>
+            </thead>
+            <tbody id="clicksBody" class="divide-y divide-emerald-100/80 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: SHORTENER -->
+    <section id="viewShortener" class="hidden space-y-5">
+      <form id="createForm" class="glass-card p-5 sm:p-6 rounded-2xl space-y-3.5">
+        <h2 class="font-bold text-emerald-950 text-base">Create Nemonic Link</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input
+            id="destUrl"
+            type="url"
+            required
+            placeholder="https://example.com/very-long-url"
+            class="md:col-span-2 bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm text-emerald-950 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+          />
+          <input
+            id="customSlug"
+            type="text"
+            placeholder="Custom alias (optional)"
+            class="bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm text-emerald-950 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+          />
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="linkTitle"
+            type="text"
+            placeholder="Title (optional, e.g. Instagram Bio)"
+            class="flex-1 bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm text-emerald-950 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+          />
+          <button
+            type="submit"
+            class="px-5 py-2.5 text-white rounded-xl text-sm font-bold shadow-md transition hover:brightness-105"
+            style="background: linear-gradient(135deg, #059669, #10b981);"
+          >
+            Shorten URL
+          </button>
+        </div>
+      </form>
+
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-emerald-50/90 border-b border-emerald-100 text-emerald-900/75 text-xs uppercase tracking-wider">
+              <tr>
+                <th class="p-3.5">Nemonic Link</th>
+                <th class="p-3.5">Destination</th>
+                <th class="p-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="shortenerBody" class="divide-y divide-emerald-100/80 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 
+  <!-- Compact Bottom Navigation (Clicks first, Shortener second) -->
+  <nav class="bottom-nav" aria-label="Dashboard navigation">
+    <button id="navClicks" type="button" onclick="switchView('clicks')" class="nav-item active">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+      </svg>
+      <span>Clicks</span>
+    </button>
+    <button id="navShortener" type="button" onclick="switchView('shortener')" class="nav-item">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+      </svg>
+      <span>Shortener</span>
+    </button>
+  </nav>
+
   <!-- Edit Modal -->
-  <div id="editModal" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-    <div class="bg-white border border-slate-200 rounded-2xl p-5 w-full max-w-md space-y-4 shadow-2xl">
-      <h3 class="font-bold text-lg text-slate-900">Edit Nemonic Destination</h3>
+  <div id="editModal" class="hidden fixed inset-0 bg-emerald-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white border border-emerald-200 rounded-2xl p-5 w-full max-w-md space-y-4 shadow-2xl">
+      <h3 class="font-bold text-lg text-emerald-950">Edit Nemonic Destination</h3>
       <input type="hidden" id="editId" />
       <div>
-        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">Title</label>
-        <input id="editTitle" type="text" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm" />
+        <label class="text-xs font-semibold uppercase tracking-wide text-emerald-800/70">Title</label>
+        <input id="editTitle" type="text" class="w-full mt-1 bg-emerald-50/50 border border-emerald-200 rounded-xl px-3.5 py-2 text-sm" />
       </div>
       <div>
-        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">New Destination URL</label>
-        <input id="editUrl" type="url" required class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm" />
+        <label class="text-xs font-semibold uppercase tracking-wide text-emerald-800/70">New Destination URL</label>
+        <input id="editUrl" type="url" required class="w-full mt-1 bg-emerald-50/50 border border-emerald-200 rounded-xl px-3.5 py-2 text-sm" />
       </div>
       <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeEdit()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Cancel</button>
-        <button onclick="saveEdit()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold">Save</button>
+        <button onclick="closeEdit()" class="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-sm font-semibold">Cancel</button>
+        <button onclick="saveEdit()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold">Save</button>
       </div>
     </div>
   </div>
 
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite">
-    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
     <span id="toastText">Copied to clipboard — Nemonics ready</span>
   </div>
 
@@ -269,13 +397,13 @@
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZzcWhtZXFmZnh1bGpjd2V5YWhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyODM4NjUsImV4cCI6MjExMzg1OTg2NX0.FsGME13UbrdqXc-e8mdRWcbrMfI3rZ54OLuwEFKASF4";
 
     const db = window.supabase.createClient(
-  SUPABASE_URL.trim(),
-  SUPABASE_ANON_KEY.trim(),
-  {
-    db: { schema: "public" },
-    auth: { persistSession: false, autoRefreshToken: false },
-  }
-);
+      SUPABASE_URL.trim(),
+      SUPABASE_ANON_KEY.trim(),
+      {
+        db: { schema: "public" },
+        auth: { persistSession: false, autoRefreshToken: false },
+      }
+    );
     const baseUrl = window.location.origin;
 
     const copyIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
@@ -288,6 +416,33 @@
       toast.classList.add("show");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function toggleDateMenu() {
+      document.getElementById("datePopover").classList.toggle("hidden");
+    }
+
+    function closeDateMenu() {
+      document.getElementById("datePopover").classList.add("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("dateMenuWrap");
+      if (wrap && !wrap.contains(e.target)) closeDateMenu();
+    });
+
+    let currentView = "clicks";
+    function switchView(view) {
+      currentView = view;
+      const isShortener = view === "shortener";
+      document.getElementById("viewShortener").classList.toggle("hidden", !isShortener);
+      document.getElementById("viewClicks").classList.toggle("hidden", isShortener);
+      document.getElementById("navShortener").classList.toggle("active", isShortener);
+      document.getElementById("navClicks").classList.toggle("active", !isShortener);
+      document.getElementById("pageSubtitle").textContent = isShortener
+        ? "Shorten & manage Nemonics links"
+        : "Today's click analytics (IST)";
+      if (!isShortener) loadLinks();
     }
 
     function getTodayIST() {
@@ -303,66 +458,59 @@
     const fromInput = document.getElementById("fromDate");
     const toInput = document.getElementById("toDate");
     const rangeLabel = document.getElementById("rangeLabel");
+    const dateBtnText = document.getElementById("dateBtnText");
 
     let activePreset = "today";
     let trackedTodayIST = getTodayIST();
+    let cachedRows = [];
+    let hasDailyTable = false;
 
     function setActiveChip(preset) {
       activePreset = preset;
-      const map = {
-        today: "chipToday",
-        "7d": "chip7d",
-        "30d": "chip30d",
-        all: "chipAll",
-      };
+      const map = { today: "chipToday", "7d": "chip7d", "30d": "chip30d", all: "chipAll" };
       Object.entries(map).forEach(([key, id]) => {
         document.getElementById(id).classList.toggle("active", key === preset);
       });
     }
 
-    function applyPreset(preset) {
+    function applyPreset(preset, closeMenu = false) {
       const today = getTodayIST();
       setActiveChip(preset);
-      toInput.max = today;
       fromInput.max = today;
+      toInput.max = today;
 
       if (preset === "today") {
-        fromInput.disabled = false;
-        toInput.disabled = false;
         fromInput.value = today;
         toInput.value = today;
+        dateBtnText.textContent = "Today";
       } else if (preset === "7d") {
-        fromInput.disabled = false;
-        toInput.disabled = false;
         fromInput.value = shiftDateIST(today, -6);
         toInput.value = today;
+        dateBtnText.textContent = "Last 7D";
       } else if (preset === "30d") {
-        fromInput.disabled = false;
-        toInput.disabled = false;
         fromInput.value = shiftDateIST(today, -29);
         toInput.value = today;
+        dateBtnText.textContent = "Last 30D";
       } else if (preset === "all") {
-        fromInput.disabled = true;
-        toInput.disabled = true;
+        dateBtnText.textContent = "All Time";
       }
+
+      if (closeMenu) closeDateMenu();
       loadLinks();
     }
 
-    function onManualDateChange() {
+    function applyCustomRange() {
       const today = getTodayIST();
-      fromInput.max = today;
-      toInput.max = today;
-      if (fromInput.value && toInput.value && fromInput.value > toInput.value) {
-        const tmp = fromInput.value;
-        fromInput.value = toInput.value;
-        toInput.value = tmp;
-      }
+      let start = fromInput.value || today;
+      let end = toInput.value || start;
+      if (start > end) [start, end] = [end, start];
+      fromInput.value = start;
+      toInput.value = end;
       setActiveChip("custom");
+      dateBtnText.textContent = start === end ? start.slice(5) : `${start.slice(5)} → ${end.slice(5)}`;
+      closeDateMenu();
       loadLinks();
     }
-
-    fromInput.addEventListener("change", onManualDateChange);
-    toInput.addEventListener("change", onManualDateChange);
 
     let midnightTimer = null;
     function scheduleMidnightRefresh() {
@@ -375,10 +523,8 @@
         const today = getTodayIST();
         trackedTodayIST = today;
         if (activePreset === "today" || activePreset === "7d" || activePreset === "30d") {
-          applyPreset(activePreset);
+          applyPreset(activePreset, false);
         } else {
-          fromInput.max = today;
-          toInput.max = today;
           loadLinks();
         }
         notify("New day started — Nemonics stats refreshed");
@@ -392,7 +538,7 @@
         if (today !== trackedTodayIST) {
           trackedTodayIST = today;
           if (activePreset === "today" || activePreset === "7d" || activePreset === "30d") {
-            applyPreset(activePreset);
+            applyPreset(activePreset, false);
           } else {
             loadLinks();
           }
@@ -430,9 +576,8 @@
       const isAllTime = activePreset === "all";
       const startDate = fromInput.value || getTodayIST();
       const endDate = toInput.value || startDate;
-
-      let rangeSumMap = new Map();
-      let hasDailyTable = false;
+      const rangeSumMap = new Map();
+      hasDailyTable = false;
 
       if (!isAllTime) {
         const { data: dailyRows, error: dailyError } = await db
@@ -452,11 +597,10 @@
         }
       }
 
-      const rows = linksData.map((item) => {
+      cachedRows = linksData.map((item) => {
         const lifetimeTotal = Number(item.total_clicks) || 0;
         const lifetimeUnique = Number(item.unique_clicks) || 0;
         const summed = rangeSumMap.get(item.id) || { total: 0, unique: 0 };
-
         return {
           ...item,
           lifetimeTotal,
@@ -466,10 +610,45 @@
         };
       });
 
-      document.getElementById("kpiTotalLabel").textContent = isAllTime ? "All-Time Clicks" : "Range Clicks";
-      document.getElementById("kpiUniqueLabel").textContent = isAllTime ? "All-Time Unique" : "Range Unique";
-      document.getElementById("colTotalHeader").textContent = isAllTime ? "All-Time Total" : "Range Total";
-      document.getElementById("colUniqueHeader").textContent = isAllTime ? "All-Time Unique" : "Range Unique";
+      document.getElementById("kpiLinks").textContent = cachedRows.length;
+      renderShortenerTable();
+      renderClicksView(isAllTime, startDate, endDate);
+    }
+
+    function renderShortenerTable() {
+      const tbody = document.getElementById("shortenerBody");
+      if (!cachedRows.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-8 text-center text-emerald-800/60">No Nemonics links yet. Create one above.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = cachedRows.map((item) => {
+        const shortUrl = `${baseUrl}/${item.slug}`;
+        const safeSlug = escapeHtml(item.slug);
+        const safeTitle = escapeHtml(item.title || "");
+        const safeDest = escapeHtml(item.destination_url);
+        return `
+          <tr class="hover:bg-emerald-50/60 transition">
+            <td class="p-3.5">
+              <a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener" class="mono font-semibold text-emerald-700 hover:underline">/${safeSlug}</a>
+              <div class="text-xs text-emerald-800/60 mt-0.5">${safeTitle}</div>
+            </td>
+            <td class="p-3.5 max-w-xs truncate text-emerald-900/70" title="${safeDest}">${safeDest}</td>
+            <td class="p-3.5 text-right space-x-1.5 whitespace-nowrap">
+              <button onclick="copyShortUrl('${escapeHtml(shortUrl)}', this)" class="btn-copy">${copyIcon}<span>Copy</span></button>
+              <button onclick="openEdit('${item.id}', '${encodeURIComponent(item.title || "")}', '${encodeURIComponent(item.destination_url)}')" class="text-xs font-semibold px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg transition">Edit</button>
+              <button onclick="deleteLink('${item.id}')" class="text-xs font-semibold px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderClicksView(isAllTime, startDate, endDate) {
+      const prefix = isAllTime ? "All-Time" : activePreset === "today" ? "Today" : "Range";
+      document.getElementById("kpiTotalLabel").textContent = `${prefix} Clicks`;
+      document.getElementById("kpiUniqueLabel").textContent = `${prefix} Unique`;
+      document.getElementById("colTotalHeader").textContent = `${prefix} Total`;
+      document.getElementById("colUniqueHeader").textContent = `${prefix} Unique`;
 
       if (isAllTime) {
         rangeLabel.textContent = "Showing all-time lifetime totals across all dates";
@@ -479,42 +658,32 @@
             ? `Showing clicks for ${startDate} (IST)`
             : `Showing summed clicks from ${startDate} to ${endDate} (IST)`;
       } else {
-        rangeLabel.textContent = `daily_clicks table not found — showing 0 for ${startDate} → ${endDate}`;
+        rangeLabel.textContent = `daily_clicks unavailable (check 401/grants) — ${startDate} → ${endDate}`;
       }
 
-      document.getElementById("kpiLinks").textContent = rows.length;
-      document.getElementById("kpiTotal").textContent = rows.reduce((s, r) => s + r.displayTotal, 0);
-      document.getElementById("kpiUnique").textContent = rows.reduce((s, r) => s + r.displayUnique, 0);
+      document.getElementById("kpiTotal").textContent = cachedRows.reduce((s, r) => s + r.displayTotal, 0);
+      document.getElementById("kpiUnique").textContent = cachedRows.reduce((s, r) => s + r.displayUnique, 0);
 
-      const tbody = document.getElementById("linksBody");
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500">No Nemonics links yet. Create one above.</td></tr>`;
+      const tbody = document.getElementById("clicksBody");
+      if (!cachedRows.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-8 text-center text-emerald-800/60">No Nemonics links found.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = rows.map((item) => {
-        const shortUrl = `${baseUrl}/${item.slug}`;
+      tbody.innerHTML = cachedRows.map((item) => {
         const safeSlug = escapeHtml(item.slug);
         const safeTitle = escapeHtml(item.title || "");
-        const safeDest = escapeHtml(item.destination_url);
-
         return `
-          <tr class="hover:bg-indigo-50/40 transition">
+          <tr class="hover:bg-emerald-50/60 transition">
             <td class="p-3.5">
-              <a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener" class="mono font-semibold text-indigo-600 hover:underline">/${safeSlug}</a>
-              <div class="text-xs text-slate-500 mt-0.5">${safeTitle}</div>
+              <span class="mono font-semibold text-emerald-700">/${safeSlug}</span>
+              <div class="text-xs text-emerald-800/60 mt-0.5">${safeTitle}</div>
             </td>
-            <td class="p-3.5 max-w-xs truncate text-slate-600" title="${safeDest}">${safeDest}</td>
             <td class="p-3.5 text-center">
               <div class="mono font-bold text-emerald-600">${item.displayTotal}</div>
-              ${!isAllTime ? `<div class="text-[11px] text-slate-400">all-time: ${item.lifetimeTotal}</div>` : ""}
+              ${!isAllTime ? `<div class="text-[11px] text-emerald-800/45">all-time: ${item.lifetimeTotal}</div>` : ""}
             </td>
-            <td class="p-3.5 text-center mono font-bold text-indigo-600">${item.displayUnique}</td>
-            <td class="p-3.5 text-right space-x-1.5 whitespace-nowrap">
-              <button onclick="copyShortUrl('${escapeHtml(shortUrl)}', this)" class="btn-copy">${copyIcon}<span>Copy</span></button>
-              <button onclick="openEdit('${item.id}', '${encodeURIComponent(item.title || "")}', '${encodeURIComponent(item.destination_url)}')" class="text-xs font-semibold px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Edit</button>
-              <button onclick="deleteLink('${item.id}')" class="text-xs font-semibold px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition">Delete</button>
-            </td>
+            <td class="p-3.5 text-center mono font-bold text-teal-700">${item.displayUnique}</td>
           </tr>
         `;
       }).join("");
@@ -588,7 +757,7 @@
       }
     }
 
-    applyPreset("today");
+    applyPreset("today", false);
     scheduleMidnightRefresh();
   </script>
 </body>
