@@ -17,7 +17,22 @@ export default {
     const supabaseUrl = (env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
     const supabaseKey = (env.SUPABASE_ANON_KEY || "").trim();
     if (!supabaseUrl || !supabaseKey) {
-      return new Response("Missing Supabase env vars", { status: 500 });
+      return new Response(
+        JSON.stringify(
+          {
+            error: "Missing Supabase env vars",
+            hasUrl: Boolean(supabaseUrl),
+            hasKey: Boolean(supabaseKey),
+            envKeys: Object.keys(env || {}),
+          },
+          null,
+          2
+        ),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+        }
+      );
     }
 
     let res;
