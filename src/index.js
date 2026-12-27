@@ -17,22 +17,7 @@ export default {
     const supabaseUrl = (env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
     const supabaseKey = (env.SUPABASE_ANON_KEY || "").trim();
     if (!supabaseUrl || !supabaseKey) {
-      return new Response(
-        JSON.stringify(
-          {
-            error: "Missing Supabase env vars",
-            hasUrl: Boolean(supabaseUrl),
-            hasKey: Boolean(supabaseKey),
-            envKeys: Object.keys(env || {}),
-          },
-          null,
-          2
-        ),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json; charset=utf-8" },
-        }
-      );
+      return new Response("Missing Supabase env vars", { status: 500 });
     }
 
     let res;
@@ -65,6 +50,11 @@ export default {
       return new Response("Destination URL missing", { status: 500 });
     }
 
+    let redirectTarget = link.destination_url.trim();
+    if (!/^https?:\/\//i.test(redirectTarget)) {
+      redirectTarget = `https://${redirectTarget}`;
+    }
+
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const ua = request.headers.get("User-Agent") || "unknown";
     const hashBuf = await crypto.subtle.digest(
@@ -87,6 +77,6 @@ export default {
       }).catch(() => {})
     );
 
-    return Response.redirect(link.destination_url, 302);
+    return Response.redirect(redirectTarget, 302);
   },
 };
