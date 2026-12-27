@@ -16,7 +16,6 @@
     :root {
       --bg: #f6f8fc;
       --surface: rgba(255, 255, 255, 0.88);
-      --surface-solid: #ffffff;
       --ink: #0f172a;
       --muted: #64748b;
       --line: rgba(15, 23, 42, 0.08);
@@ -25,8 +24,6 @@
       --accent-soft: rgba(79, 70, 229, 0.1);
       --ok: #059669;
       --ok-soft: rgba(5, 150, 105, 0.12);
-      --danger: #dc2626;
-      --danger-soft: rgba(220, 38, 38, 0.1);
     }
 
     * { box-sizing: border-box; }
@@ -50,6 +47,20 @@
       backdrop-filter: blur(14px);
       border: 1px solid var(--line);
       box-shadow: 0 14px 40px -18px rgba(15, 23, 42, 0.16);
+    }
+
+    .mode-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
     .btn-copy {
@@ -117,18 +128,27 @@
           <p class="text-sm text-slate-500">Shorten links, edit destinations &amp; track live Nemonics clicks</p>
         </div>
       </div>
+
       <div class="flex flex-wrap items-center gap-2.5">
+        <div class="inline-flex items-center p-1 bg-white border border-slate-200/90 rounded-xl">
+          <button id="modeDaily" type="button" onclick="setMode('daily')" class="mode-btn active">
+            Daily Clicks
+          </button>
+          <button id="modeTotal" type="button" onclick="setMode('total')" class="mode-btn">
+            Total Clicks
+          </button>
+        </div>
+
         <input
           id="dateFilter"
           type="date"
-          title="Filter stats by date (IST)"
+          title="Select date (IST)"
           class="px-3 py-2 bg-white border border-slate-200/90 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:border-indigo-500"
         />
-        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-slate-600">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Edge Live
-        </span>
+
         <button
-          onclick="loadLinks(dateInput.value)"
+          type="button"
+          onclick="loadLinks(activeDate)"
           class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 rounded-xl text-sm font-semibold transition"
         >
           Refresh Stats
@@ -136,9 +156,9 @@
       </div>
     </div>
 
-    <!-- Active Date Banner -->
-    <div class="flex items-center justify-between text-xs text-slate-500 px-1">
-      <span id="dateLabel">Showing stats for today (IST)</span>
+    <!-- Status Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+      <span id="dateLabel">Loading Nemonics stats...</span>
       <span>Auto-refreshes daily at 12:00 AM IST</span>
     </div>
 
@@ -149,11 +169,11 @@
         <p id="kpiLinks" class="text-3xl font-extrabold mt-1.5 text-slate-900">0</p>
       </div>
       <div class="glass-card p-5 rounded-2xl">
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Clicks</p>
+        <p id="kpiTotalLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500">Daily Clicks</p>
         <p id="kpiTotal" class="text-3xl font-extrabold mt-1.5 text-emerald-600">0</p>
       </div>
       <div class="glass-card p-5 rounded-2xl">
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Unique Clicks</p>
+        <p id="kpiUniqueLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500">Daily Unique</p>
         <p id="kpiUnique" class="text-3xl font-extrabold mt-1.5 text-indigo-600">0</p>
       </div>
     </div>
@@ -201,8 +221,8 @@
             <tr>
               <th class="p-3.5">Nemonic Link</th>
               <th class="p-3.5">Destination</th>
-              <th class="p-3.5 text-center">Total</th>
-              <th class="p-3.5 text-center">Unique</th>
+              <th id="colTotalHeader" class="p-3.5 text-center">Daily Total</th>
+              <th id="colUniqueHeader" class="p-3.5 text-center">Daily Unique</th>
               <th class="p-3.5 text-right">Actions</th>
             </tr>
           </thead>
@@ -267,29 +287,63 @@
 
     const dateInput = document.getElementById("dateFilter");
     const dateLabel = document.getElementById("dateLabel");
-    dateInput.value = getTodayIST();
-    dateInput.max = getTodayIST();
+    let activeDate = getTodayIST();
+    let clickMode = "daily"; // "daily" | "total"
+    let cachedRows = [];
+    let hasDailyTable = false;
 
-    dateInput.addEventListener("change", () => {
-      loadLinks(dateInput.value || getTodayIST());
-    });
+    if (dateInput) {
+      dateInput.value = activeDate;
+      dateInput.max = activeDate;
+      dateInput.addEventListener("change", () => {
+        activeDate = dateInput.value || getTodayIST();
+        loadLinks(activeDate);
+      });
+    }
 
+    function setMode(mode) {
+      clickMode = mode;
+      document.getElementById("modeDaily").classList.toggle("active", mode === "daily");
+      document.getElementById("modeTotal").classList.toggle("active", mode === "total");
+      if (dateInput) {
+        dateInput.disabled = mode === "total";
+        dateInput.classList.toggle("opacity-50", mode === "total");
+      }
+      renderStatsAndTable();
+    }
+
+    function syncToTodayIST(showToast = false) {
+      const today = getTodayIST();
+      activeDate = today;
+      if (dateInput) {
+        dateInput.max = today;
+        dateInput.value = today;
+      }
+      loadLinks(today);
+      if (showToast) notify("New day started — Nemonics stats refreshed");
+    }
+
+    let midnightTimer = null;
     function scheduleMidnightRefresh() {
+      if (midnightTimer) clearTimeout(midnightTimer);
       const now = new Date();
       const istNow = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
       const nextMidnight = new Date(istNow);
-      nextMidnight.setHours(24, 0, 5, 0); // 12:00:05 AM IST
-
-      const msUntilMidnight = Math.max(1000, nextMidnight - istNow);
-      setTimeout(() => {
-        const today = getTodayIST();
-        dateInput.max = today;
-        dateInput.value = today;
-        loadLinks(today);
-        notify("New day started — Nemonics stats refreshed");
+      nextMidnight.setHours(24, 0, 5, 0);
+      midnightTimer = setTimeout(() => {
+        syncToTodayIST(true);
         scheduleMidnightRefresh();
-      }, msUntilMidnight);
+      }, Math.max(1000, nextMidnight - istNow));
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        if (getTodayIST() !== activeDate) {
+          syncToTodayIST(true);
+        }
+        scheduleMidnightRefresh();
+      }
+    });
 
     function randomSlug(len = 6) {
       const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -305,7 +359,9 @@
         .replace(/'/g, "&#39;");
     }
 
-    async function loadLinks(selectedDate = getTodayIST()) {
+    async function loadLinks(selectedDate = activeDate) {
+      activeDate = selectedDate || getTodayIST();
+
       const { data, error } = await db
         .from("links")
         .select("*")
@@ -316,65 +372,87 @@
         return;
       }
 
-      // Try daily stats from `daily_clicks` table if it exists; otherwise fall back to `links` totals
-      let dailyMap = null;
       const { data: dailyData, error: dailyError } = await db
         .from("daily_clicks")
         .select("link_id, total_clicks, unique_clicks")
-        .eq("click_date", selectedDate);
+        .eq("click_date", activeDate);
 
-      if (!dailyError && Array.isArray(dailyData)) {
-        dailyMap = new Map(dailyData.map((r) => [r.link_id, r]));
-        dateLabel.textContent =
-          selectedDate === getTodayIST()
-            ? `Showing daily stats for today (${selectedDate})`
-            : `Showing daily stats for ${selectedDate}`;
-      } else {
-        dateLabel.textContent = `Showing lifetime stats (${selectedDate} selected — add daily_clicks table for per-day split)`;
-      }
+      hasDailyTable = !dailyError && Array.isArray(dailyData);
+      const dailyMap = hasDailyTable
+        ? new Map(dailyData.map((r) => [r.link_id, r]))
+        : new Map();
 
-      const rows = data.map((item) => {
-        if (dailyMap) {
-          const d = dailyMap.get(item.id);
-          return {
-            ...item,
-            displayTotal: d ? (d.total_clicks || 0) : 0,
-            displayUnique: d ? (d.unique_clicks || 0) : 0,
-          };
-        }
+      cachedRows = data.map((item) => {
+        const d = dailyMap.get(item.id);
         return {
           ...item,
-          displayTotal: item.total_clicks || 0,
-          displayUnique: item.unique_clicks || 0,
+          dailyTotal: d ? (d.total_clicks || 0) : 0,
+          dailyUnique: d ? (d.unique_clicks || 0) : 0,
+          lifetimeTotal: item.total_clicks || 0,
+          lifetimeUnique: item.unique_clicks || 0,
         };
       });
 
-      document.getElementById("kpiLinks").textContent = rows.length;
-      document.getElementById("kpiTotal").textContent = rows.reduce((s, r) => s + r.displayTotal, 0);
-      document.getElementById("kpiUnique").textContent = rows.reduce((s, r) => s + r.displayUnique, 0);
+      renderStatsAndTable();
+    }
+
+    function renderStatsAndTable() {
+      const isDaily = clickMode === "daily";
+
+      document.getElementById("kpiTotalLabel").textContent = isDaily ? "Daily Clicks" : "Total Clicks";
+      document.getElementById("kpiUniqueLabel").textContent = isDaily ? "Daily Unique" : "Total Unique";
+      document.getElementById("colTotalHeader").textContent = isDaily ? "Daily Total" : "All-Time Total";
+      document.getElementById("colUniqueHeader").textContent = isDaily ? "Daily Unique" : "All-Time Unique";
+
+      if (isDaily) {
+        dateLabel.textContent = hasDailyTable
+          ? `Daily stats for ${activeDate} (IST)`
+          : `Daily table pending — showing 0 until daily_clicks is run in Supabase`;
+      } else {
+        dateLabel.textContent = "Showing all-time lifetime clicks across all dates";
+      }
+
+      const totalSum = cachedRows.reduce(
+        (s, r) => s + (isDaily ? r.dailyTotal : r.lifetimeTotal),
+        0
+      );
+      const uniqueSum = cachedRows.reduce(
+        (s, r) => s + (isDaily ? r.dailyUnique : r.lifetimeUnique),
+        0
+      );
+
+      document.getElementById("kpiLinks").textContent = cachedRows.length;
+      document.getElementById("kpiTotal").textContent = totalSum;
+      document.getElementById("kpiUnique").textContent = uniqueSum;
 
       const tbody = document.getElementById("linksBody");
-      if (!rows.length) {
+      if (!cachedRows.length) {
         tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500">No Nemonics links yet. Create one above.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = rows.map((item) => {
+      tbody.innerHTML = cachedRows.map((item) => {
         const shortUrl = `${baseUrl}/${item.slug}`;
         const safeSlug = escapeHtml(item.slug);
         const safeTitle = escapeHtml(item.title || "");
         const safeDest = escapeHtml(item.destination_url);
+        const mainTotal = isDaily ? item.dailyTotal : item.lifetimeTotal;
+        const mainUnique = isDaily ? item.dailyUnique : item.lifetimeUnique;
+        const subTotal = isDaily ? item.lifetimeTotal : item.dailyTotal;
+        const subLabel = isDaily ? "all-time" : activeDate;
+
         return `
           <tr class="hover:bg-indigo-50/40 transition">
             <td class="p-3.5">
               <a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener" class="mono font-semibold text-indigo-600 hover:underline">/${safeSlug}</a>
               <div class="text-xs text-slate-500 mt-0.5">${safeTitle}</div>
             </td>
-            <td class="p-3.5 max-w-xs truncate text-slate-600" title="${safeDest}">
-              ${safeDest}
+            <td class="p-3.5 max-w-xs truncate text-slate-600" title="${safeDest}">${safeDest}</td>
+            <td class="p-3.5 text-center">
+              <div class="mono font-bold text-emerald-600">${mainTotal}</div>
+              <div class="text-[11px] text-slate-400">${subLabel}: ${subTotal}</div>
             </td>
-            <td class="p-3.5 text-center mono font-bold text-emerald-600">${item.displayTotal}</td>
-            <td class="p-3.5 text-center mono font-bold text-indigo-600">${item.displayUnique}</td>
+            <td class="p-3.5 text-center mono font-bold text-indigo-600">${mainUnique}</td>
             <td class="p-3.5 text-right space-x-1.5 whitespace-nowrap">
               <button onclick="copyShortUrl('${escapeHtml(shortUrl)}', this)" class="btn-copy">${copyIcon}<span>Copy</span></button>
               <button onclick="openEdit('${item.id}', '${encodeURIComponent(item.title || "")}', '${encodeURIComponent(item.destination_url)}')" class="text-xs font-semibold px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Edit</button>
@@ -414,7 +492,7 @@
       }
       e.target.reset();
       notify(`Nemonics link created: /${slug}`);
-      loadLinks(dateInput.value);
+      loadLinks(activeDate);
     });
 
     function openEdit(id, title, url) {
@@ -440,7 +518,7 @@
       }
       closeEdit();
       notify("Nemonics link updated");
-      loadLinks(dateInput.value);
+      loadLinks(activeDate);
     }
 
     async function deleteLink(id) {
@@ -449,11 +527,11 @@
       if (error) notify("Delete failed: " + error.message);
       else {
         notify("Nemonics link deleted");
-        loadLinks(dateInput.value);
+        loadLinks(activeDate);
       }
     }
 
-    loadLinks(dateInput.value);
+    loadLinks(activeDate);
     scheduleMidnightRefresh();
   </script>
 </body>
