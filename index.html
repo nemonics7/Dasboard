@@ -163,7 +163,6 @@
       color: #022c22;
     }
 
-    /* Hover floating bounce for Clicks KPI cards & table rows */
     .kpi-float-card {
       transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
                   box-shadow 0.28s ease,
@@ -205,7 +204,6 @@
       100% { transform: translateY(0) scale(1); }
     }
 
-    /* Floating tap animation + emerald ripple */
     .float-tap {
       position: relative;
       overflow: hidden;
@@ -307,12 +305,15 @@
           N
         </div>
         <div>
-          <h1 class="text-2xl font-extrabold tracking-tight text-emerald-950">Nemonics</h1>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-2xl font-extrabold tracking-tight text-emerald-950">Nemonics</h1>
+            <span id="roleBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold mono">Loading...</span>
+          </div>
           <p id="pageSubtitle" class="text-sm text-emerald-800/65">Today's click analytics (IST)</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-emerald-200/80 text-xs font-semibold text-emerald-800">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Edge Live
         </span>
@@ -327,15 +328,20 @@
         >
           Refresh
         </button>
+        <a
+          href="/logout"
+          class="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition"
+        >
+          Logout
+        </a>
       </div>
     </div>
 
-    <!-- PAGE 1: CLICKS (DEFAULT) -->
+    <!-- PAGE 1: CLICKS -->
     <section id="viewClicks" class="space-y-4">
-      <!-- Date Filter Row -->
       <div class="flex flex-col items-start sm:flex-row sm:items-center justify-between gap-2.5">
         <span id="rangeLabel" class="min-w-0 flex-1 text-xs font-semibold text-emerald-800/75 leading-relaxed py-0.5 px-2 skeleton text-transparent select-none">
-          Clicks for 28-12-2026 (IST)
+          Clicks for 30-12-2026 (IST)
         </span>
 
         <button type="button" id="dateMenuBtn" onclick="openDateModal()" class="date-trigger shrink-0">
@@ -349,7 +355,6 @@
         </button>
       </div>
 
-      <!-- Stacked Click Boxes (One below the other + hover bounce) -->
       <div class="grid grid-cols-1 gap-3">
         <div class="glass-card kpi-float-card px-5 py-4 rounded-2xl flex items-center justify-between">
           <div>
@@ -370,7 +375,6 @@
 
       <p class="text-[11px] text-emerald-800/50 text-right px-1">Auto-refreshes daily at 12:00 AM IST</p>
 
-      <!-- Links-wise Data Table (At the bottom) -->
       <div class="glass-card rounded-2xl overflow-hidden mt-2">
         <div class="px-4 py-3 border-b border-emerald-100 bg-emerald-50/60 flex items-center justify-between">
           <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-900">Link-wise Clicks</h2>
@@ -441,9 +445,59 @@
         </div>
       </div>
     </section>
+
+    <!-- PAGE 3: ADMIN USERS MANAGEMENT -->
+    <section id="viewUsers" class="hidden space-y-5">
+      <form id="createUserForm" class="glass-card p-5 sm:p-6 rounded-2xl space-y-3.5">
+        <h2 class="font-bold text-emerald-950 text-base">Assign New User Account</h2>
+        <p class="text-xs text-emerald-800/65">Assigned users sign in at <span class="mono font-semibold">/</span> and manage their links at <span class="mono font-semibold">/dashboard/user</span>.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            id="newUserEmail"
+            type="email"
+            required
+            placeholder="user@gmail.com"
+            class="bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm text-emerald-950 focus:outline-none focus:border-emerald-500"
+          />
+          <input
+            id="newUserPassword"
+            type="password"
+            required
+            minlength="4"
+            placeholder="Password (min 4 chars)"
+            class="bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm text-emerald-950 focus:outline-none focus:border-emerald-500"
+          />
+          <button
+            type="submit"
+            class="px-5 py-2.5 text-white rounded-xl text-sm font-bold shadow-md transition hover:brightness-105"
+            style="background: linear-gradient(135deg, #059669, #10b981);"
+          >
+            Assign User
+          </button>
+        </div>
+      </form>
+
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-emerald-100 bg-emerald-50/60">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-900">Assigned Users</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-emerald-50/90 border-b border-emerald-100 text-emerald-900/75 text-xs uppercase tracking-wider">
+              <tr>
+                <th class="p-3.5">Gmail</th>
+                <th class="p-3.5">Dashboard</th>
+                <th class="p-3.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody" class="divide-y divide-emerald-100/80 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <!-- Compact Bottom Navigation (Clicks first, Shortener second) -->
+  <!-- Compact Bottom Navigation -->
   <nav class="bottom-nav" aria-label="Dashboard navigation">
     <button id="navClicks" type="button" onclick="switchView('clicks')" class="nav-item active">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -458,48 +512,40 @@
       </svg>
       <span>Shortener</span>
     </button>
+    <button id="navUsers" type="button" onclick="switchView('users')" class="nav-item hidden">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>Users</span>
+    </button>
   </nav>
 
-  <!-- Centered Date Filter Modal (iPhone friendly) -->
+  <!-- Date Modal -->
   <div id="dateModal" class="hidden fixed inset-0 bg-emerald-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="handleBackdropClose(event, 'dateModal')">
     <div class="bg-white border border-emerald-200 rounded-2xl p-5 w-full max-w-xs space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-base text-emerald-950">Select Date Range</h3>
         <button type="button" onclick="closeDateModal()" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-bold text-sm grid place-items-center">✕</button>
       </div>
-
       <div class="grid grid-cols-2 gap-2">
         <button id="chipToday" type="button" onclick="applyPreset('today', true)" class="preset-opt active">Today</button>
         <button id="chip7d" type="button" onclick="applyPreset('7d', true)" class="preset-opt">Last 7D</button>
         <button id="chip30d" type="button" onclick="applyPreset('30d', true)" class="preset-opt">Last 30D</button>
         <button id="chipAll" type="button" onclick="applyPreset('all', true)" class="preset-opt">All Time</button>
       </div>
-
       <div class="border-t border-emerald-100 pt-3 space-y-2.5">
         <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/60">Calendar Range (IST)</p>
         <div class="space-y-2">
           <div>
             <label class="text-[11px] font-semibold text-emerald-800/65">From</label>
-            <input
-              id="fromDate"
-              type="date"
-              class="w-full mt-0.5 px-3 py-2 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500"
-            />
+            <input id="fromDate" type="date" class="w-full mt-0.5 px-3 py-2 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label class="text-[11px] font-semibold text-emerald-800/65">To</label>
-            <input
-              id="toDate"
-              type="date"
-              class="w-full mt-0.5 px-3 py-2 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500"
-            />
+            <input id="toDate" type="date" class="w-full mt-0.5 px-3 py-2 text-xs font-semibold text-emerald-950 bg-emerald-50/70 border border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500" />
           </div>
         </div>
-        <button
-          type="button"
-          onclick="applyCustomRange()"
-          class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
-        >
+        <button type="button" onclick="applyCustomRange()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
           Apply Range
         </button>
       </div>
@@ -529,7 +575,7 @@
     </div>
   </div>
 
-  <!-- Custom Delete Confirmation Modal (Matching Green + White Theme) -->
+  <!-- Delete Modal -->
   <div id="deleteModal" class="hidden fixed inset-0 bg-emerald-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="handleBackdropClose(event, 'deleteModal')">
     <div class="bg-white border border-emerald-200 rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
       <div class="flex items-start gap-3">
@@ -545,7 +591,6 @@
           </p>
         </div>
       </div>
-
       <div class="flex justify-end gap-2 pt-1">
         <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-sm font-semibold">Cancel</button>
         <button type="button" onclick="confirmDeleteLink()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold">Delete</button>
@@ -576,7 +621,10 @@
     const copyIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
     const checkIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
+    let currentSession = { email: "admin@gmail.com", role: "admin" };
+    let currentView = "clicks";
     let toastTimer;
+
     function notify(msg) {
       const toast = document.getElementById("toast");
       document.getElementById("toastText").textContent = msg;
@@ -599,18 +647,25 @@
       document.getElementById("dateModal").classList.add("hidden");
     }
 
-    let currentView = "clicks";
     function switchView(view) {
       currentView = view;
-      const isShortener = view === "shortener";
-      document.getElementById("viewShortener").classList.toggle("hidden", !isShortener);
-      document.getElementById("viewClicks").classList.toggle("hidden", isShortener);
-      document.getElementById("navShortener").classList.toggle("active", isShortener);
-      document.getElementById("navClicks").classList.toggle("active", !isShortener);
-      document.getElementById("pageSubtitle").textContent = isShortener
-        ? "Shorten & manage Nemonics links"
-        : "Today's click analytics (IST)";
-      if (!isShortener) loadLinks();
+      document.getElementById("viewClicks").classList.toggle("hidden", view !== "clicks");
+      document.getElementById("viewShortener").classList.toggle("hidden", view !== "shortener");
+      document.getElementById("viewUsers").classList.toggle("hidden", view !== "users");
+
+      document.getElementById("navClicks").classList.toggle("active", view === "clicks");
+      document.getElementById("navShortener").classList.toggle("active", view === "shortener");
+      document.getElementById("navUsers").classList.toggle("active", view === "users");
+
+      if (view === "clicks") {
+        document.getElementById("pageSubtitle").textContent = "Today's click analytics (IST)";
+        loadLinks();
+      } else if (view === "shortener") {
+        document.getElementById("pageSubtitle").textContent = "Shorten & manage Nemonics links";
+      } else if (view === "users") {
+        document.getElementById("pageSubtitle").textContent = "Assign & manage user dashboards";
+        loadUsers();
+      }
     }
 
     function getTodayIST() {
@@ -639,7 +694,6 @@
     let cachedRows = [];
     let hasDailyTable = false;
     let pendingDeleteId = null;
-    let isLoadingData = false;
 
     function setActiveChip(preset) {
       activePreset = preset;
@@ -710,22 +764,6 @@
       }, Math.max(1000, nextMidnight - istNow));
     }
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        const today = getTodayIST();
-        if (today !== trackedTodayIST) {
-          trackedTodayIST = today;
-          if (activePreset === "today" || activePreset === "7d" || activePreset === "30d") {
-            applyPreset(activePreset, false);
-          } else {
-            loadLinks();
-          }
-          notify("New day started — Nemonics stats refreshed");
-        }
-        scheduleMidnightRefresh();
-      }
-    });
-
     function randomSlug(len = 6) {
       const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
       return Array.from({ length: len }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
@@ -741,7 +779,6 @@
     }
 
     function setLoadingSkeleton(loading) {
-      isLoadingData = loading;
       const refreshBtn = document.getElementById("refreshBtn");
       if (refreshBtn) {
         refreshBtn.disabled = loading;
@@ -763,23 +800,6 @@
         totalWrap.textContent = "";
         uniqueWrap.className = "kpi-value w-24 h-9 skeleton";
         uniqueWrap.textContent = "";
-
-        const skeletonRows = cachedRows.length ? Math.min(cachedRows.length, 4) : 3;
-        document.getElementById("clicksBody").innerHTML = Array.from({ length: skeletonRows }, () => `
-          <tr>
-            <td class="p-3.5"><div class="h-4 w-28 skeleton mb-1.5"></div><div class="h-3 w-20 skeleton"></div></td>
-            <td class="p-3.5"><div class="h-5 w-12 mx-auto skeleton"></div></td>
-            <td class="p-3.5"><div class="h-5 w-12 mx-auto skeleton"></div></td>
-          </tr>
-        `).join("");
-
-        document.getElementById("shortenerBody").innerHTML = Array.from({ length: skeletonRows }, () => `
-          <tr>
-            <td class="p-3.5"><div class="h-4 w-28 skeleton mb-1.5"></div><div class="h-3 w-20 skeleton"></div></td>
-            <td class="p-3.5"><div class="h-4 w-44 skeleton"></div></td>
-            <td class="p-3.5 text-right"><div class="h-7 w-28 ml-auto skeleton"></div></td>
-          </tr>
-        `).join("");
       } else {
         rangeLabel.classList.remove("skeleton", "text-transparent", "select-none");
       }
@@ -788,11 +808,12 @@
     async function loadLinks() {
       setLoadingSkeleton(true);
 
-      const { data: linksData, error } = await db
-        .from("links")
-        .select("*")
-        .order("created_at", { ascending: false });
+      let query = db.from("links").select("*").order("created_at", { ascending: false });
+      if (currentSession.role !== "admin") {
+        query = query.eq("owner_email", currentSession.email);
+      }
 
+      const { data: linksData, error } = await query;
       if (error) {
         setLoadingSkeleton(false);
         notify("Nemonics load error: " + error.message);
@@ -823,7 +844,7 @@
         }
       }
 
-      cachedRows = linksData.map((item) => {
+      cachedRows = (linksData || []).map((item) => {
         const lifetimeTotal = Number(item.total_clicks) || 0;
         const lifetimeUnique = Number(item.unique_clicks) || 0;
         const summed = rangeSumMap.get(item.id) || { total: 0, unique: 0 };
@@ -851,11 +872,14 @@
         const safeSlug = escapeHtml(item.slug);
         const safeTitle = escapeHtml(item.title || "");
         const safeDest = escapeHtml(item.destination_url);
+        const ownerTag = currentSession.role === "admin" && item.owner_email
+          ? ` · <span class="mono">${escapeHtml(item.owner_email)}</span>`
+          : "";
         return `
           <tr class="hover:bg-emerald-50/60 transition">
             <td class="p-3.5">
               <a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener" class="mono font-semibold text-emerald-700 hover:underline">/${safeSlug}</a>
-              <div class="text-xs text-emerald-800/60 mt-0.5">${safeTitle}</div>
+              <div class="text-xs text-emerald-800/60 mt-0.5">${safeTitle}${ownerTag}</div>
             </td>
             <td class="p-3.5 max-w-xs truncate text-emerald-900/70" title="${safeDest}">${safeDest}</td>
             <td class="p-3.5 text-right space-x-1.5 whitespace-nowrap">
@@ -922,6 +946,59 @@
       }).join("");
     }
 
+    async function loadUsers() {
+      const tbody = document.getElementById("usersBody");
+      const res = await fetch("/api/users");
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-rose-600">Failed to load users.</td></tr>`;
+        return;
+      }
+      const users = await res.json();
+      if (!Array.isArray(users) || !users.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-emerald-800/60">No assigned users yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = users.map((u) => `
+        <tr>
+          <td class="p-3.5 mono font-semibold text-emerald-900">${escapeHtml(u.email)}</td>
+          <td class="p-3.5 mono text-xs text-emerald-700">/dashboard/user</td>
+          <td class="p-3.5 text-right">
+            <button onclick="deleteUser('${escapeHtml(u.id)}')" class="text-xs font-semibold px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition">Remove</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("newUserEmail").value.trim().toLowerCase();
+      const password = document.getElementById("newUserPassword").value;
+
+      const res = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify(data.error || "Failed to assign user");
+        return;
+      }
+      e.target.reset();
+      notify(`Assigned user: ${email}`);
+      loadUsers();
+    });
+
+    async function deleteUser(id) {
+      const res = await fetch(`/api/users?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        notify("Failed to remove user");
+        return;
+      }
+      notify("User removed");
+      loadUsers();
+    }
+
     async function copyShortUrl(shortUrl, btn) {
       try {
         await navigator.clipboard.writeText(shortUrl);
@@ -944,7 +1021,12 @@
       const slug = rawSlug ? rawSlug.replace(/[^a-zA-Z0-9-_]/g, "") : randomSlug();
       const title = document.getElementById("linkTitle").value.trim();
 
-      const { error } = await db.from("links").insert([{ slug, destination_url, title }]);
+      const { error } = await db.from("links").insert([{
+        slug,
+        destination_url,
+        title,
+        owner_email: currentSession.email,
+      }]);
       if (error) {
         notify("Error: " + error.message);
         return;
@@ -1004,43 +1086,25 @@
       }
     }
 
-    // Floating tap animation for all clickable controls (including dynamic table buttons)
-    (() => {
-      const selector = "button, .date-trigger, .preset-opt, .btn-copy, .nav-item, [data-float]";
+    async function initApp() {
+      try {
+        const res = await fetch("/api/me");
+        if (res.ok) {
+          currentSession = await res.json();
+        }
+      } catch {}
 
-      document.querySelectorAll(selector).forEach((el) => {
-        el.classList.add("float-tap");
-      });
+      const badge = document.getElementById("roleBadge");
+      badge.textContent = currentSession.role === "admin" ? "Admin" : currentSession.email;
+      if (currentSession.role === "admin") {
+        document.getElementById("navUsers").classList.remove("hidden");
+      }
 
-      document.addEventListener(
-        "pointerdown",
-        (e) => {
-          const target = e.target.closest(selector);
-          if (!target || target.disabled) return;
+      applyPreset("today", false);
+      scheduleMidnightRefresh();
+    }
 
-          target.classList.add("float-tap");
-          const rect = target.getBoundingClientRect();
-          const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
-          const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
-
-          target.style.setProperty("--fx", `${Math.max(0, x)}px`);
-          target.style.setProperty("--fy", `${Math.max(0, y)}px`);
-
-          target.classList.remove("is-floating");
-          void target.offsetWidth;
-          target.classList.add("is-floating");
-
-          clearTimeout(target._floatTimer);
-          target._floatTimer = setTimeout(() => {
-            target.classList.remove("is-floating");
-          }, 440);
-        },
-        { passive: true }
-      );
-    })();
-
-    applyPreset("today", false);
-    scheduleMidnightRefresh();
+    initApp();
   </script>
 </body>
 </html>
